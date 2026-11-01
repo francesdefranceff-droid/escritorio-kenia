@@ -1,12 +1,10 @@
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import App from "./kenia/App.jsx";
+import "./index.css";
 
-function App() {
-  return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: 40, maxWidth: 640, margin: "0 auto" }}>
-      <h1>Escritório Kênia Garcia</h1>
-      <p>O conteúdo do app não foi encontrado nesta versão. Restaure uma versão anterior pelo Histórico.</p>
-    </main>
-  );
-}
-
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
