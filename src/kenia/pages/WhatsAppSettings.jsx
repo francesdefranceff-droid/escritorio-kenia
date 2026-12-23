@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import QRCode from "qrcode";
 import { api, HAS_BACKEND } from "@/kenia/lib/api";
 import { Card } from "@/kenia/components/ui/card";
@@ -387,6 +388,11 @@ export default function WhatsAppSettings() {
   if (!cfg) return (
     <div className="p-6 space-y-4">
       <h1 className="font-display font-bold text-2xl">WhatsApp</h1>
+      <Card className="p-5 space-y-3">
+        <h2 className="font-semibold">WhatsApp da secretária no Railway</h2>
+        <p className="text-sm text-nude-600">A conexão com o serviço Railway está disponível na área WhatsApp Connection. Informe o token desse serviço para consultar o status e gerar o QR Code.</p>
+        <Button asChild variant="outline"><Link to="/app/whatsapp-connection">Conectar pelo Railway</Link></Button>
+      </Card>
       {loadingConfig ? (
         <div role="status" className="flex items-center gap-2 text-nude-500">
           <Loader2 className="w-4 h-4 animate-spin" /> Carregando configuração...
@@ -451,6 +457,11 @@ export default function WhatsAppSettings() {
       </div>
 
       <div className="flex-1 overflow-auto p-6 space-y-4">
+        <Card className="p-5 space-y-3 border-nude-200">
+          <h2 className="font-semibold">WhatsApp da secretária no Railway</h2>
+          <p className="text-sm text-nude-600">Use a conexão dedicada ao Railway para consultar o status e gerar o QR Code com o token desse serviço.</p>
+          <Button asChild variant="outline"><Link to="/app/whatsapp-connection">Conectar pelo Railway</Link></Button>
+        </Card>
         <Card className="border-nude-200 p-5" data-testid="wa-diagnostics-panel">
           <div className="flex items-start justify-between mb-3">
             <div>

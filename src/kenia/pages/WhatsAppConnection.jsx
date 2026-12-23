@@ -14,15 +14,15 @@ const LS_TOKEN = "wa_conn_token";
 
 // Endpoints reais do backend Kenia (backend/server.js)
 const EP_STATUS = "/api/whatsapp/baileys/status";
-const EP_QR = "/api/whatsapp/qr";
+const EP_QR = "/api/whatsapp/baileys/qr";
 const EP_RESTART = "/api/whatsapp/baileys/restart";
-const EP_LOGOUT = "/api/whatsapp/logout";
+const EP_LOGOUT = "/api/whatsapp/baileys/logout";
 
-const DEFAULT_BASE = import.meta.env.VITE_BACKEND_URL || "";
+const DEFAULT_BASE = "https://baileys-whatsapp-production-a91ccddd.up.railway.app";
 
 export default function WhatsAppConnection() {
-  const [baseUrl, setBaseUrl] = useState(() => localStorage.getItem(LS_BASE) || DEFAULT_BASE);
-  const [token, setToken] = useState(() => localStorage.getItem(LS_TOKEN) || "");
+  const [baseUrl, setBaseUrl] = useState(DEFAULT_BASE);
+  const [token, setToken] = useState(() => localStorage.getItem(LS_BASE)?.replace(/\/$/, "") === DEFAULT_BASE ? localStorage.getItem(LS_TOKEN) || "" : "");
   const [status, setStatus] = useState(null); // { connected, ... }
   const [qr, setQr] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -49,6 +49,9 @@ export default function WhatsAppConnection() {
       const ct = res.headers.get("content-type") || "";
       const raw = ct.includes("application/json") ? await res.json() : await res.text();
       if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("O Railway está acessível, mas exige autorização. Informe o x-internal-token configurado nesse serviço para consultar o status e gerar o QR Code.");
+        }
         if (res.status === 503 && typeof raw === "string" && /suspend/i.test(raw)) {
           throw new Error("O serviço do WhatsApp no Render está suspenso. Reative o serviço no Render para gerar o QR Code.");
         }
@@ -200,18 +203,21 @@ export default function WhatsAppConnection() {
 
       <Card className="p-5 space-y-3">
         <h3 className="font-semibold">Configuração do Backend (Baileys)</h3>
+        <p className="text-sm text-nude-600">Serviço Railway selecionado para o WhatsApp da secretária. Informe o token desse serviço; não envie o token pelo chat.</p>
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <Label>URL base</Label>
+            <Label htmlFor="wa-connection-url">URL base</Label>
             <Input
+              id="wa-connection-url"
               placeholder="https://seu-backend.com"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
             />
           </div>
           <div>
-            <Label>x-internal-token</Label>
+            <Label htmlFor="wa-connection-token">x-internal-token</Label>
             <Input
+              id="wa-connection-token"
               type="password"
               placeholder="seu token"
               value={token}
@@ -220,6 +226,7 @@ export default function WhatsAppConnection() {
           </div>
         </div>
         <Button onClick={saveConfig} className="bg-nude-900 hover:bg-nude-800">Salvar configuração</Button>
+        <p className="text-xs text-nude-500">Conectar o número não ativa automaticamente as respostas da secretária. O serviço Railway também precisa estar integrado ao atendimento.</p>
       </Card>
 
       <Card className="p-5 space-y-4">
