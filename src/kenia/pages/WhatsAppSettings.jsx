@@ -19,6 +19,8 @@ import {
 
 export default function WhatsAppSettings() {
   const [cfg, setCfg] = useState(null);
+  const [configError, setConfigError] = useState("");
+  const [loadingConfig, setLoadingConfig] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
@@ -67,11 +69,21 @@ export default function WhatsAppSettings() {
   const MAX_FAILURES_BEFORE_OFFLINE = 5;
 
   const load = async () => {
+    setLoadingConfig(true);
+    setConfigError("");
     try {
-      const { data } = await api.get("/whatsapp/config");
+      const { data } = await api.get("/whatsapp/config", { timeout: 15000 });
+      if (!data || typeof data !== "object" || Array.isArray(data) || !data.provider) {
+        throw new Error("O serviço não retornou uma configuração válida do WhatsApp.");
+      }
       setCfg(data);
-    } catch {
-      toast.error("Erro ao carregar configuração");
+    } catch (error) {
+      const suspended = error?.response?.status === 503 && /suspend/i.test(String(error?.response?.data || ""));
+      setConfigError(suspended
+        ? "O serviço do WhatsApp no Render está suspenso. Reative o serviço no Render para carregar a configuração e gerar o QR Code."
+        : "Não foi possível acessar o serviço do WhatsApp. Verifique se o servidor está ativo e se o endereço configurado está correto; depois tente novamente.");
+    } finally {
+      setLoadingConfig(false);
     }
   };
 
@@ -372,7 +384,31 @@ export default function WhatsAppSettings() {
     }
   };
 
-  if (!cfg) return <div className="p-12 text-nude-400">Carregando configuração...</div>;
+  if (!cfg) return (
+    <div className="p-6 space-y-4">
+      <h1 className="font-display font-bold text-2xl">WhatsApp</h1>
+      {loadingConfig ? (
+        <div role="status" className="flex items-center gap-2 text-nude-500">
+          <Loader2 className="w-4 h-4 animate-spin" /> Carregando configuração...
+        </div>
+      ) : (
+        <Card className="p-5 border-nude-200 space-y-3">
+          <div role="alert" className="flex items-start gap-2">
+            <AlertTriangle className="w-5 h-5 text-gold-600 shrink-0" />
+            <div>
+              <h2 className="font-semibold">Configuração do WhatsApp indisponível</h2>
+              <p className="text-sm text-nude-600 mt-1">{configError}</p>
+              {backendUrl && <p className="text-xs text-nude-500 mt-2 break-all">Endereço do serviço: {backendUrl}</p>}
+              <p className="text-sm text-nude-600 mt-2">O QR Code só estará disponível quando o serviço voltar a responder. Nenhuma configuração foi alterada.</p>
+            </div>
+          </div>
+          <Button variant="outline" onClick={load}>
+            <RefreshCw className="w-4 h-4 mr-2" /> Tentar novamente
+          </Button>
+        </Card>
+      )}
+    </div>
+  );
 
   const up = (k, v) => setCfg({ ...cfg, [k]: v });
   const isBaileys = cfg.provider === "baileys";

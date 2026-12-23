@@ -40,15 +40,24 @@ export default function WhatsAppConnection() {
     async (path, method = "GET") => {
       if (!baseUrl) throw new Error("Configure a URL base do backend.");
       const url = `${baseUrl.replace(/\/$/, "")}${path}`;
-      const res = await fetch(url, { method, headers: headers() });
+      let res;
+      try {
+        res = await fetch(url, { method, headers: headers(), signal: AbortSignal.timeout(15000) });
+      } catch {
+        throw new Error("Não foi possível acessar o serviço do WhatsApp. Verifique se o servidor está ativo e se a URL base está correta.");
+      }
       const ct = res.headers.get("content-type") || "";
       const raw = ct.includes("application/json") ? await res.json() : await res.text();
       if (!res.ok) {
+        if (res.status === 503 && typeof raw === "string" && /suspend/i.test(raw)) {
+          throw new Error("O serviço do WhatsApp no Render está suspenso. Reative o serviço no Render para gerar o QR Code.");
+        }
         if (typeof raw === "string" && /Cannot (POST|GET)/i.test(raw)) {
           throw new Error(`Endpoint ${method} ${path} não existe no backend (${res.status}). Verifique se a URL base aponta para o servidor Kenia WhatsApp.`);
         }
-        throw new Error(typeof raw === "string" ? raw.slice(0, 180) : raw?.error || `HTTP ${res.status}`);
+        throw new Error(typeof raw === "string" ? `O serviço do WhatsApp está indisponível (HTTP ${res.status}). Verifique o servidor e tente novamente.` : raw?.error || `HTTP ${res.status}`);
       }
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("O endereço informado não retornou uma resposta válida do serviço do WhatsApp.");
       return raw;
     },
     [baseUrl, headers]
@@ -218,6 +227,12 @@ export default function WhatsAppConnection() {
           <h3 className="font-semibold">Status</h3>
           {renderStatusBadge()}
         </div>
+
+        {status?.error && (
+          <div role="alert" className="p-3 rounded-md border border-gold-200 text-sm text-nude-700">
+            {status.error}
+          </div>
+        )}
 
         {lostAlert && !status?.connected && (
           <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-sm">
